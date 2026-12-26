@@ -1,0 +1,36 @@
+name: Sync to CNB
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+# 同一时间只跑一个同步任务，避免 main / develop 并发推送 CNB 冲突
+concurrency:
+  group: sync-cnb
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Sync to CNB Repository
+        uses: docker://tencentcom/git-sync
+        env:
+          PLUGIN_TARGET_URL: https://cnb.cool/lwenk/shulker/Stats.git
+          PLUGIN_AUTH_TYPE: https
+          PLUGIN_USERNAME: cnb
+          PLUGIN_PASSWORD: ${{ secrets.GIT_SYNC_PASSWORD }}
+          # 只推送触发本次运行的分支，main 推 main，develop 推 develop
+          PLUGIN_BRANCH: ${{ github.ref_name }}
+          PLUGIN_PUSH_TAGS: "true"
+          # GitHub 为源，CNB 为镜像
+          PLUGIN_FORCE: "true"
